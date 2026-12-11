@@ -10,6 +10,27 @@
 #
 # Remove this ignore when osmpbf bumps memmap2 to >= 0.9 (the fix landed
 # upstream; tracking the next osmpsf release).
+#
+# RUSTSEC-2026-0543 (chrono 0.4.x, unmaintained; advisory dated 2026-09-14,
+# no fixed upgrade available) — a dated ignore, not a lock move: chrono is
+# a direct dependency of this crate and `cargo tree -i chrono` shows it has
+# exactly one consumer in the whole 250-crate graph — par-osm-rust itself;
+# nothing else pulls it. Exposure is narrow: chrono supplies
+# `DateTime<Utc>` stamps and `chrono::Duration` TTL arithmetic for the
+# cache-metadata sidecars this crate writes and reads back itself
+# (src/cache_store.rs, src/osm_cache.rs, src/overture/cache.rs — 18 call
+# sites, all `Utc::now()`-anchored writes feeding later age checks on the
+# same files). No `chrono-tz`, no locale or timezone database, and no
+# parsing of third-party date strings anywhere in the crate. The
+# unmaintained-status risk (upstream will stop shipping fixes) is accepted
+# for this cache-bookkeeping role; migrating to `std::time` types is a
+# tracked follow-up refactor, not a security urgency.
+#
+# Review this ignore by 2027-06-01, or sooner if a vulnerability advisory
+# lands on chrono 0.4.x; re-run `cargo tree -i chrono` at review time.
 
 [advisories]
-ignore = ["RUSTSEC-2026-0186"]
+ignore = [
+    "RUSTSEC-2026-0186", # memmap2 0.5.x via osmpbf — unreachable, see above
+    "RUSTSEC-2026-0543", # chrono 0.4.x unmaintained — direct dep, cache bookkeeping only, see above
+]
