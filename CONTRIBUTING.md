@@ -345,4 +345,5 @@ concurrent callers and keeps the getters cheap to call repeatedly.
   documentation.
 - [Changelog](CHANGELOG.md) - Released changes, organized per Keep a
   Changelog. The footer links resolve to commit-range comparisons on GitHub
-  (no release tags exist yet — see the README release checklist).
+  (each release is marked by an annotated `v<version>` tag — see the README
+  release checklist).
