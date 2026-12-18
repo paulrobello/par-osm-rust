@@ -9,6 +9,30 @@ Released versions are published to [crates.io](https://crates.io/crates/par-osm-
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Fixed
+
+- **SRTM progress callbacks no longer drop tile starts.** In the parallel
+  download path, workers start tiles in nondeterministic order, and a
+  tile-start whose progress fraction sat below the monotonic cursor was
+  silently dropped. Every tile start now notifies, whatever order the workers
+  start in.
+
+### Changed
+
+- **The published crate carries only the crate's files.** `package.include`
+  narrows the package to `src/`, `tests/`, `benches/`, `README.md`,
+  `LICENSE` and `CHANGELOG.md`. The 0.5.0 package also shipped the GitHub
+  workflows, lint configs, `Makefile`, `CONTRIBUTING.md` and `docs/`.
+- **`publish-crates.yml` fails on a stale published version.** The workflow
+  asks the crates.io API whether the declared version exists and, when it
+  does, compares the package this tree builds with the one on crates.io. A
+  difference now fails the run; only an identical package skips the publish.
+- Bumped `serde_json` to 1.0.157 and moved the lockfile past the December
+  2026 RustSec advisories (h2, quinn-proto, quinn-udp, rustls,
+  rustls-webpki, webpki-root-certs, url, rustix, tokio).
+
 ## [0.5.0] - 2026-07-20
 
 ### Added
@@ -529,7 +553,8 @@ OSM XML/PBF parsing, normalized `OsmData` interchange, SRTM tile download, HGT
 elevation sampling, atomic write-then-rename cache discipline, and the
 `sources::fetch_map_data` orchestration entry point.
 
-[Unreleased]: https://github.com/paulrobello/par-osm-rust/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/paulrobello/par-osm-rust/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/paulrobello/par-osm-rust/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/paulrobello/par-osm-rust/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/paulrobello/par-osm-rust/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/paulrobello/par-osm-rust/compare/v0.3.0...v0.3.1

@@ -1,12 +1,15 @@
 [package]
 name = "par-osm-rust"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Shared OpenStreetMap and SRTM fetch, parse, and cache utilities"
 authors = ["Paul Robello <probello@gmail.com>"]
 license = "MIT"
 repository = "https://github.com/paulrobello/par-osm-rust"
+# Cargo ships every file git tracks unless this list narrows it. README.md is
+# a build input (include_str! in src/lib.rs) and benches/ hold [[bench]] targets.
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [features]
 # Default build pulls in the blocking `reqwest`-based network paths so the
