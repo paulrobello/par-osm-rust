@@ -29,15 +29,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Need both the base and head commits in-tree for the in-job checkouts.
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
-      - uses: taiki-e/install-action@07b4745e0c39a41822af610387492e3e53aa222b # v2.83.4
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: critcmp
 
@@ -61,8 +61,8 @@ jobs:
             -- --save-baseline head --warm-up-time 1 --measurement-time 3
 
       # `critcmp base head` prints a per-benchmark table comparing the two saved
-      # baselines. Both baselines are produced by the same criterion 0.5 (this
-      # crate pins criterion = "0.5"), so the cross-version format mismatch
+      # baselines. Both baselines are produced by the same criterion 0.8 (this
+      # crate pins criterion = "0.8"), so the cross-version format mismatch
       # critcmp's README warns about does not apply.
       - name: Post base→head comparison to summary
         if: always()

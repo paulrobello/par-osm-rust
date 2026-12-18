@@ -27,7 +27,7 @@ use super::pbf::parse_pbf;
 
 /// Maximum element nesting depth accepted by [`parse_osm_xml_str`].
 ///
-/// quick-xml 0.41 is XXE/billion-laughs-safe by default, but unbounded
+/// quick-xml 0.42 is XXE/billion-laughs-safe by default, but unbounded
 /// element nesting is the one residual denial-of-service vector. OSM XML
 /// is effectively flat (depth 2-3: `<osm>` -> `<node>`/`<way>`/`<relation>`
 /// -> `<tag>`/`<nd>`/`<member>`), so 64 is far above any legitimate input
@@ -37,11 +37,7 @@ const MAX_XML_DEPTH: usize = 64;
 fn xml_attr_value(attr: &Attribute<'_>) -> String {
     attr.normalized_value(XmlVersion::Implicit1_0)
         .map(|value| value.into_owned())
-        .unwrap_or_else(|_| {
-            std::str::from_utf8(attr.value.as_ref())
-                .unwrap_or("")
-                .to_string()
-        })
+        .unwrap_or_else(|_| attr.value.to_string())
 }
 
 fn xml_attr_parse<T: std::str::FromStr>(attr: &Attribute<'_>) -> Option<T> {
@@ -58,10 +54,10 @@ fn parse_bounds_attrs(e: &BytesStart<'_>) -> Option<(f64, f64, f64, f64)> {
     let mut maxlon: Option<f64> = None;
     for attr in e.attributes().flatten() {
         match attr.key.as_ref() {
-            b"minlat" => minlat = xml_attr_parse(&attr),
-            b"minlon" => minlon = xml_attr_parse(&attr),
-            b"maxlat" => maxlat = xml_attr_parse(&attr),
-            b"maxlon" => maxlon = xml_attr_parse(&attr),
+            "minlat" => minlat = xml_attr_parse(&attr),
+            "minlon" => minlon = xml_attr_parse(&attr),
+            "maxlat" => maxlat = xml_attr_parse(&attr),
+            "maxlon" => maxlon = xml_attr_parse(&attr),
             _ => {}
         }
     }
@@ -76,9 +72,9 @@ fn parse_node_attrs(e: &BytesStart<'_>) -> Option<(i64, f64, f64)> {
     let mut lon: Option<f64> = None;
     for attr in e.attributes().flatten() {
         match attr.key.as_ref() {
-            b"id" => id = xml_attr_parse(&attr),
-            b"lat" => lat = xml_attr_parse(&attr),
-            b"lon" => lon = xml_attr_parse(&attr),
+            "id" => id = xml_attr_parse(&attr),
+            "lat" => lat = xml_attr_parse(&attr),
+            "lon" => lon = xml_attr_parse(&attr),
             _ => {}
         }
     }
@@ -93,8 +89,8 @@ fn parse_tag_attrs(e: &BytesStart<'_>, interner: &mut KeyInterner) -> Option<(Ta
     let mut value = String::new();
     for attr in e.attributes().flatten() {
         match attr.key.as_ref() {
-            b"k" => key = Some(intern_attr_value(&attr, interner)),
-            b"v" => value = xml_attr_value(&attr),
+            "k" => key = Some(intern_attr_value(&attr, interner)),
+            "v" => value = xml_attr_value(&attr),
             _ => {}
         }
     }
@@ -113,7 +109,7 @@ fn parse_tag_attrs(e: &BytesStart<'_>, interner: &mut KeyInterner) -> Option<(Ta
 fn intern_attr_value(attr: &Attribute<'_>, interner: &mut KeyInterner) -> TagKey {
     match attr.normalized_value(XmlVersion::Implicit1_0) {
         Ok(cow) => interner.intern(&cow),
-        Err(_) => interner.intern(std::str::from_utf8(attr.value.as_ref()).unwrap_or("")),
+        Err(_) => interner.intern(&attr.value),
     }
 }
 
@@ -122,7 +118,7 @@ fn intern_attr_value(attr: &Attribute<'_>, interner: &mut KeyInterner) -> TagKey
 fn parse_nd_ref(e: &BytesStart<'_>) -> Option<i64> {
     e.attributes()
         .flatten()
-        .find(|a| a.key.as_ref() == b"ref")
+        .find(|a| a.key.as_ref() == "ref")
         .and_then(|a| xml_attr_parse::<i64>(&a))
 }
 
@@ -137,9 +133,9 @@ fn parse_member_attrs(e: &BytesStart<'_>) -> (String, i64, String) {
     let mut mrole = String::new();
     for attr in e.attributes().flatten() {
         match attr.key.as_ref() {
-            b"type" => mtype = xml_attr_value(&attr),
-            b"ref" => mref = xml_attr_parse(&attr).unwrap_or(0),
-            b"role" => mrole = xml_attr_value(&attr),
+            "type" => mtype = xml_attr_value(&attr),
+            "ref" => mref = xml_attr_parse(&attr).unwrap_or(0),
+            "role" => mrole = xml_attr_value(&attr),
             _ => {}
         }
     }
@@ -333,12 +329,12 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                     ));
                 }
                 match e.name().as_ref() {
-                    b"bounds" => {
+                    "bounds" => {
                         if let Some(b) = parse_bounds_attrs(e) {
                             explicit_bounds = Some(b);
                         }
                     }
-                    b"node" => {
+                    "node" => {
                         if let Some((id, lat, lon)) = parse_node_attrs(e) {
                             min_lat = min_lat.min(lat);
                             min_lon = min_lon.min(lon);
@@ -356,7 +352,7 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                             cur_node_tags.clear();
                         }
                     }
-                    b"way" => {
+                    "way" => {
                         in_way = true;
                         // QA-101: keep the Option; the way End event skips the
                         // way if id is missing/unparseable, instead of defaulting
@@ -364,12 +360,12 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                         current_way_id = e
                             .attributes()
                             .flatten()
-                            .find(|a| a.key.as_ref() == b"id")
+                            .find(|a| a.key.as_ref() == "id")
                             .and_then(|a| xml_attr_parse::<i64>(&a));
                         current_tags.clear();
                         current_node_refs.clear();
                     }
-                    b"relation" => {
+                    "relation" => {
                         in_relation = true;
                         current_tags.clear();
                         current_members.clear();
@@ -380,30 +376,30 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                         current_relation_id = e
                             .attributes()
                             .flatten()
-                            .find(|a| a.key.as_ref() == b"id")
+                            .find(|a| a.key.as_ref() == "id")
                             .and_then(|a| xml_attr_parse::<i64>(&a));
                     }
                     _ => {}
                 }
             }
             Ok(Event::Empty(ref e)) => match e.name().as_ref() {
-                b"bounds" => {
+                "bounds" => {
                     if let Some(b) = parse_bounds_attrs(e) {
                         explicit_bounds = Some(b);
                     }
                 }
-                b"node" => {
+                "node" => {
                     if let Some((id, lat, lon)) = parse_node_attrs(e) {
                         min_lat = min_lat.min(lat);
                         min_lon = min_lon.min(lon);
                         max_lat = max_lat.max(lat);
                         max_lon = max_lon.max(lon);
-                        // QA-101: see the Start(b"node") arm — node-id duplicate
+                        // QA-101: see the Start("node") arm — node-id duplicate
                         // handling is last-wins by design.
                         nodes.insert(id, OsmNode { lat, lon });
                     }
                 }
-                b"tag" if in_node || in_way || in_relation => {
+                "tag" if in_node || in_way || in_relation => {
                     if let Some((k, v)) = parse_tag_attrs(e, &mut interner) {
                         if in_node {
                             cur_node_tags.insert(k, v);
@@ -412,12 +408,12 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                         }
                     }
                 }
-                b"nd" if in_way => {
+                "nd" if in_way => {
                     if let Some(r) = parse_nd_ref(e) {
                         current_node_refs.push(r);
                     }
                 }
-                b"member" if in_relation => {
+                "member" if in_relation => {
                     let (mtype, mref, mrole) = parse_member_attrs(e);
                     if mtype == "way" && mref != 0 {
                         current_members.push(RelationMember {
@@ -431,7 +427,7 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
             Ok(Event::End(ref e)) => {
                 depth = depth.saturating_sub(1);
                 match e.name().as_ref() {
-                    b"node" if in_node => {
+                    "node" if in_node => {
                         in_node = false;
                         // QA-104: classify first, then construct each surviving
                         // entry once. A node can be both POI and addr; in that
@@ -490,7 +486,7 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                             });
                         }
                     }
-                    b"way" if in_way => {
+                    "way" if in_way => {
                         in_way = false;
                         // QA-101: skip ways with missing/unparseable id, and
                         // skip the second occurrence of any duplicate id
@@ -514,7 +510,7 @@ fn parse_osm_events<R: std::io::BufRead>(mut reader: Reader<R>) -> Result<OsmDat
                             None => log::warn!("skipping way with missing/invalid id"),
                         }
                     }
-                    b"relation" if in_relation => {
+                    "relation" if in_relation => {
                         in_relation = false;
                         let rel_type = current_tags.get("type").map(|s| s.as_str());
                         if rel_type == Some("multipolygon") && !current_members.is_empty() {

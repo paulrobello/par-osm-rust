@@ -28,7 +28,7 @@ flate2 = "1.1"
 log = "0.4"
 memmap2 = "0.9"
 osmpbf = "0.3.8"
-quick-xml = "0.41"
+quick-xml = "0.42"
 reqwest = { version = "0.13", optional = true, features = ["blocking"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -41,7 +41,7 @@ urlencoding = "2.1"
 # ARC-018: criterion benches for perf-critical parse/dedupe/write paths.
 # Default features are sufficient; criterion does not need the crate's
 # `blocking` feature (it is a dev-dep test/bench harness).
-criterion = "0.5"
+criterion = "0.8"
 
 # DOC-011: docs.rs builds the crate with all features on so every public
 # item — including the `blocking`-gated modules — appears in the published

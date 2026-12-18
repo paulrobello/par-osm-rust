@@ -29,6 +29,10 @@ Released versions are published to [crates.io](https://crates.io/crates/par-osm-
   asks the crates.io API whether the declared version exists and, when it
   does, compares the package this tree builds with the one on crates.io. A
   difference now fails the run; only an identical package skips the publish.
+- Bumped `quick-xml` `0.41` → `0.42` (attribute names and values are now
+  stringly typed) and the `criterion` benchmarks `0.5` → `0.8`. All other
+  dependencies moved to their latest releases (`anyhow`, `chrono`, `flate2`,
+  `log`, `memmap2`, `reqwest`, `sha2`); GitHub Action pins refreshed.
 - Bumped `serde_json` to 1.0.157 and moved the lockfile past the December
   2026 RustSec advisories (h2, quinn-proto, quinn-udp, rustls,
   rustls-webpki, webpki-root-certs, url, rustix, tokio).
